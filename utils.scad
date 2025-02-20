@@ -99,3 +99,74 @@ module hsw_peg(h=10, d1=15.4, d2=14.9) {
         cylinder(d=3.7, h=2*h-2, center=true, $fn=60);
     }
 }
+
+
+module in_all_corners(size=[100,100], mask=[0:3], rotate=false) {
+    xs = [-size[0]/2, size[0]/2];
+    ys = [-size[1]/2, size[1]/2];
+    xys = [ for (x=xs) for(y=ys) [x,y] ];
+    rs = [0, 90, 180, 270];
+    
+    for(i = mask) {
+        translate(xys[i]) {
+            if(rotate) {
+                rotate([0,0,rs[i]]) children();
+            } else {
+                children();
+            }
+        }
+    }
+}
+
+module _extrude_case(height=100, wall=3, lid=true, lid_height=0) {
+    translate([0,0,lid ? wall+height+ (lid_height > 0 ? lid_height : 0) : 0]) linear_extrude(wall) children();
+    translate([0,0,lid ? wall+height : wall]) linear_extrude(lid ? lid_height : height) difference() {
+        children();
+        offset(lid ? -2*wall : -wall) children();
+    }
+    if(lid) {
+        if(lid_height > 0) {
+            translate([0,0,wall+height-2 ]) linear_extrude(lid_height+2) difference() {
+                offset(-wall-0.5) children();
+                offset(-wall-0.5-wall) children();
+            }
+        } else {
+            translate([0,0,height]) linear_extrude(wall) offset(-wall-0.5) children();
+        }
+    }
+}
+
+module case(size=[100, 100, 100], r=2, wall=3, lid=false, screw_offset=1, lid_height=0, screw_post_height=5) {
+    size2d = [size[0]-2*r+2*wall, size[1]-2*r+2*wall];
+
+    difference() {
+        union() {
+            _extrude_case(height=size[2], wall=wall, lid=lid, lid_height=lid_height) {
+                hull() in_all_corners(size2d) circle(r=r);
+            }
+            
+           
+            translate([0,0,lid ? size[2]-screw_post_height+wall : wall]) 
+            linear_extrude(lid ? screw_post_height + lid_height : size[2]-screw_post_height) intersection() {
+                in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) {
+                    difference() {
+                        circle(d=10);
+                        circle(d=3.5);
+                    }
+                }
+                offset(-wall-(lid ? 0.5 : 0)) hull() in_all_corners(size2d) circle(r=r);
+            }
+        }
+        if(!lid) linear_extrude(size[2]-screw_post_height-3) in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) {
+            $fn=6;
+            circle(d=6.25);
+        }
+        if (lid) translate([0,0,2*wall+size[2]+(lid_height > 0 ? lid_height : 0)-3.5]) 
+        #linear_extrude(3.6) in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) {
+            circle(d=6.25);
+        }
+        linear_extrude(size[2]+2*wall) {
+            in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) circle(d=3.5);
+        }
+    }
+}
