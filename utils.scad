@@ -105,7 +105,7 @@ module in_all_corners(size=[100,100], mask=[0:3], rotate=false) {
     xs = [-size[0]/2, size[0]/2];
     ys = [-size[1]/2, size[1]/2];
     xys = [ for (x=xs) for(y=ys) [x,y] ];
-    rs = [0, 90, 180, 270];
+    rs = [0, 270, 90, 180];
     
     for(i = mask) {
         translate(xys[i]) {
@@ -157,9 +157,11 @@ module case(size=[100, 100, 100], r=2, wall=3, lid=false, screw_offset=1, lid_he
                 offset(-wall-(lid ? 0.5 : 0)) hull() in_all_corners(size2d) circle(r=r);
             }
         }
-        if(!lid) linear_extrude(size[2]-screw_post_height-3) in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) {
+        #if(!lid) translate([0,0,size[2]-screw_post_height-6])  
+        in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset], rotate=true) rotate([0,0,45]) linear_extrude(3) {
             $fn=6;
             circle(d=6.25);
+            translate([5,0]) square([10, 5.5], center=true);
         }
         if (lid) translate([0,0,2*wall+size[2]+(lid_height > 0 ? lid_height : 0)-3.5]) 
         #linear_extrude(3.6) in_all_corners([size[0]-10+2*screw_offset, size[1]-10+2*screw_offset]) {
