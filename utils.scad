@@ -172,3 +172,38 @@ module case(size=[100, 100, 100], r=2, wall=3, lid=false, screw_offset=1, lid_he
         }
     }
 }
+
+/**
+  Creates a tube by hulling the child geometry between each pair of adjacent elements.
+
+  arguments:
+   - spec: list of element specifications; each element is [translation, scale, rotation]
+     - translation: required 3d vector, or a number interpreted as a z offset
+     - scale: optional 3d vector or number for uniform scaling; defaults to 1
+     - rotation: optional 3d vector in degrees, or a number interpreted as a z rotation; defaults to [0, 0, 0]
+
+  At least two element specifications are required.
+ */
+module tube(spec) {
+    if (len(spec) < 2) {
+        echo("WARNING: tube() needs at least two elements");
+    }
+    for (i = [0 : len(spec) - 2]) {
+        hull() {
+            for (j = [i : i + 1]) {
+                t = spec[j][0];
+                s = len(spec[j]) > 1 ? spec[j][1] : 1;
+                r = len(spec[j]) > 2 ? spec[j][2] : [0, 0, 0];
+
+                translate_vec = is_num(t) ? [0, 0, t] : t;
+                scale_vec = is_num(s) ? [s, s, s] : s;
+                rotate_vec = is_num(r) ? [0, 0, r] : r;
+
+                translate(translate_vec)
+                    rotate(rotate_vec)
+                        scale(scale_vec)
+                            children();
+            }
+        }
+    }
+}
